@@ -327,6 +327,7 @@
       toast("That tab is not available for your role.", true);
       return go("search", opts);
     }
+    const prevView = state.view;
     state.view = view;
     state.confirmReset = false;
     state.confirmDeleteUser = "";
@@ -335,6 +336,9 @@
       if (location.hash !== "#" + view) history.replaceState(null, "", "#" + view);
     }
     render();
+    if (prevView !== view && typeof window !== "undefined" && window.scrollTo) {
+      window.scrollTo(0, 0);
+    }
     try {
       if (view === "search") await loadSearch(Boolean(opts && opts.silent));
       else if (view === "desk") { await loadDesk(); render(); }
@@ -428,7 +432,7 @@
         ${r.description ? `<p class="desc">${esc(r.description)}</p>` : ""}
         ${tags ? `<div class="tags">${tags}</div>` : ""}
         <footer>
-          <button type="button" class="btn small" data-act="found-like" data-title="${esc(r.title)}" data-cat="${esc(r.category)}" data-gate="${esc(r.gate)}" data-tags="${esc((r.tags || []).join(", "))}">I found something like this</button>
+          <button type="button" class="btn small" data-act="found-like" data-id="${esc(r.id)}" data-title="${esc(r.title)}" data-cat="${esc(r.category)}" data-gate="${esc(r.gate)}" data-tags="${esc((r.tags || []).join(", "))}">I found something like this</button>
         </footer>
       </article>`;
   }
@@ -712,6 +716,12 @@
           <p class="muted">Log what you found to receive a 5-character drop-off code, then hand the item to the selected campus security gate.</p>
         </div>
 
+        ${state.prefillFound ? `
+          <div class="callout">
+            <span>Pre-filled from missing notice <b>${esc(state.prefillFound.reportId || "")}</b> ("${esc(state.prefillFound.title)}"). Adjust any details and submit to generate your drop-off code.</span>
+            <button type="button" class="btn small" data-act="clear-prefill">Clear prefill</button>
+          </div>` : ""}
+
         ${state.foundResult ? `
           <section class="panel stack">
             <h2>Show this drop-off code to security</h2>
@@ -949,6 +959,12 @@
           <h1>Log an item directly</h1>
           <p class="muted">Staff intake adds the item straight to searchable inventory (HashTable + Prefix Trie + sorted arrays) and triggers smart-match alerts.</p>
         </div>
+
+        ${state.prefillFound ? `
+          <div class="callout">
+            <span>Pre-filled from missing notice <b>${esc(state.prefillFound.reportId || "")}</b> ("${esc(state.prefillFound.title)}"). Adjust any details and submit to notify the owner via smart match.</span>
+            <button type="button" class="btn small" data-act="clear-prefill">Clear prefill</button>
+          </div>` : ""}
 
         <form class="panel stack" id="form-intake">
           <div class="grid2">
@@ -1807,6 +1823,7 @@
     if (nav) {
       state.foundResult = null;
       state.reportResult = null;
+      state.prefillFound = null;
       await go(nav.dataset.nav);
       return;
     }
@@ -1918,7 +1935,9 @@
       }
 
       if (act === "found-like") {
+        state.foundResult = null;
         state.prefillFound = {
+          reportId: actEl.dataset.id || "",
           title: actEl.dataset.title || "",
           category: actEl.dataset.cat || "",
           gate: actEl.dataset.gate || "",
@@ -1928,6 +1947,12 @@
         if (!user) return openModal({ type: "auth", tab: "login", next: "found" });
         if (user.role === "staff") return go("intake");
         return go("found");
+      }
+
+      if (act === "clear-prefill") {
+        state.prefillFound = null;
+        render();
+        return;
       }
 
       if (act === "close-report") {
@@ -2215,6 +2240,7 @@
           await refreshBootstrap();
           toast(`Signed in as ${res.name} (${res.role}).`);
           if (claimAfter && res.role === "student") return openModal({ type: "claim", item: claimAfter });
+          if (next === "found" && res.role === "staff") return go("intake");
           if (next && allowedFor(next)) return go(next);
           return go(res.role === "staff" ? "desk" : "search", { silent: true });
         } catch (err) {
@@ -2290,6 +2316,7 @@
           await refreshBootstrap();
           toast(`Missing report ${res.report.id} filed.`);
           render();
+          if (window.scrollTo) window.scrollTo(0, 0);
         } catch (err) {
           if (errBox) { errBox.textContent = err.message; errBox.hidden = false; }
         }
@@ -2317,6 +2344,7 @@
           await refreshBootstrap();
           toast(`Drop-off code ${res.item.code} generated!`);
           render();
+          if (window.scrollTo) window.scrollTo(0, 0);
         } catch (err) {
           if (errBox) { errBox.textContent = err.message; errBox.hidden = false; }
         }
