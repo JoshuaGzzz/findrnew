@@ -274,25 +274,23 @@
       if (state.pulse.miss) tp.set("miss", "1");
       else if (state.pulse.targetId) tp.set("target", state.pulse.targetId);
       const tqs = tp.toString() ? "?" + tp.toString() : "";
-      const tasks = [
+      const [pState, pTrace, pStructs] = await Promise.all([
         api("GET", "/api/pulse/state"),
         api("GET", "/api/pulse/trace-items" + tqs),
         state.pulse.structures ? Promise.resolve(state.pulse.structures) : api("GET", "/api/pulse/structures"),
-      ];
-      if (includeBenchmark || !state.pulse.benchmark) {
-        tasks.push(api("GET", "/api/pulse/benchmark?sizes=" + encodeURIComponent(state.pulse.sizesInput)));
-      }
-      const [pState, pTrace, pStructs, pBench] = await Promise.all(tasks);
+      ]);
       state.pulse.state = pState;
       state.pulse.trace = pTrace;
       state.pulse.structures = pStructs;
-      if (pBench) state.pulse.benchmark = pBench;
       if (!state.pulse.miss && pTrace && pTrace.targetId) state.pulse.targetId = pTrace.targetId;
     } catch (err) {
       toast(err.message, true);
     } finally {
       state.pulse.loading = false;
       render();
+    }
+    if (includeBenchmark || !state.pulse.benchmark) {
+      await runPulseBenchmark();
     }
   }
 
@@ -1245,7 +1243,7 @@
         <div class="labgrid">
           ${algos.map(([key, label, bigO]) => {
             const res = tr.results[key];
-            const visited = new Set((res.steps || []).map((s) => s.index));
+            const visited = new Set((res.steps || []).map((s) => (s.index != null ? s.index : (s.mid != null ? s.mid : s.jump_to))).filter((v) => v != null));
             return `
               <div class="panel labcol stack">
                 <div class="rowtop">
@@ -1279,11 +1277,17 @@
     }
 
     // Multi-size benchmark table + log-scale bars
-    let benchHtml = `<p class="muted mono">Click "Run Python benchmark" to measure across multiple dataset sizes.</p>`;
+    let benchHtml = p.bmLoading
+      ? `<p class="muted mono">Running Python benchmark across ${esc(p.sizesInput)}…</p>`
+      : `<p class="muted mono">Click "Run Python benchmark" to measure across multiple dataset sizes.</p>`;
     if (bm && bm.rows) {
       const worstRows = bm.rows.filter((r) => r.case === "worst");
       const maxLog = Math.max(1, ...worstRows.map((r) => Math.log10(Math.max(1, r.linear.comparisons) + 1)));
       const pctBar = (v) => Math.max(3, Math.round((Math.log10(Math.max(1, v) + 1) / maxLog) * 86));
+      const fmtDur = (cell) => {
+        const us = cell && typeof cell.us === "number" ? cell.us : (cell && typeof cell.ms === "number" ? cell.ms * 1000 : 0);
+        return us >= 1000 ? `${(us / 1000).toFixed(2)} ms` : `${us.toFixed(1)} µs`;
+      };
       benchHtml = `
         <div class="tablewrap">
           <table>
@@ -1305,9 +1309,9 @@
                   <tr>
                     <td class="num mono">${r.n.toLocaleString()}</td>
                     <td>${esc(r.case)}</td>
-                    <td class="num mono">${r.linear.comparisons} cmp · ${r.linear.ms.toFixed(4)} ms</td>
-                    <td class="num mono">${r.jump.comparisons} cmp · ${r.jump.ms.toFixed(4)} ms</td>
-                    <td class="num mono"><b>${r.binary.comparisons} cmp</b> · ${r.binary.ms.toFixed(4)} ms</td>
+                    <td class="num mono">${r.linear.comparisons} cmp · ${fmtDur(r.linear)}</td>
+                    <td class="num mono">${r.jump.comparisons} cmp · ${fmtDur(r.jump)}</td>
+                    <td class="num mono"><b>${r.binary.comparisons} cmp</b> · ${fmtDur(r.binary)}</td>
                     <td class="num mono">${ratio}×</td>
                   </tr>`;
               }).join("")}
