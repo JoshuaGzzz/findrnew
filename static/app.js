@@ -432,7 +432,7 @@
         ${r.description ? `<p class="desc">${esc(r.description)}</p>` : ""}
         ${tags ? `<div class="tags">${tags}</div>` : ""}
         <footer>
-          <button type="button" class="btn small" data-act="found-like" data-id="${esc(r.id)}" data-title="${esc(r.title)}" data-cat="${esc(r.category)}" data-gate="${esc(r.gate)}" data-tags="${esc((r.tags || []).join(", "))}">I found something like this</button>
+          <button type="button" class="btn small" data-act="found-like" data-id="${esc(r.id)}" data-title="${esc(r.title)}" data-category="${esc(r.category)}" data-gate="${esc(r.gate)}" data-tags="${esc((r.tags || []).join(", "))}">I found something like this</button>
         </footer>
       </article>`;
   }
@@ -1835,7 +1835,7 @@
       return;
     }
 
-    const catBtn = e.target.closest("[data-cat]");
+    const catBtn = e.target.closest(".chip[data-cat]");
     if (catBtn) {
       state.search.category = catBtn.dataset.cat;
       await loadSearch(false);
@@ -1939,7 +1939,7 @@
         state.prefillFound = {
           reportId: actEl.dataset.id || "",
           title: actEl.dataset.title || "",
-          category: actEl.dataset.cat || "",
+          category: actEl.dataset.category || "",
           gate: actEl.dataset.gate || "",
           tags: actEl.dataset.tags || "",
         };
