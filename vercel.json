@@ -1,0 +1,9 @@
+{
+  "outputDirectory": "static",
+  "functions": {
+    "api/index.py": { "includeFiles": "backend/**" }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index" }
+  ]
+}

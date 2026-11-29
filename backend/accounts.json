@@ -1,0 +1,51 @@
+[
+  {
+    "username": "staff",
+    "password": "2026",
+    "name": "Front Desk",
+    "student_id": "STAFF-01",
+    "role": "staff"
+  },
+  {
+    "username": "guard2",
+    "password": "2026",
+    "name": "Guard Reyes",
+    "student_id": "STAFF-02",
+    "role": "staff"
+  },
+  {
+    "username": "jamie",
+    "password": "1234",
+    "name": "Jamie Cruz",
+    "student_id": "24-01234",
+    "role": "student"
+  },
+  {
+    "username": "ana",
+    "password": "1234",
+    "name": "Ana Reyes",
+    "student_id": "24-00123",
+    "role": "student"
+  },
+  {
+    "username": "marco",
+    "password": "1234",
+    "name": "Marco Tan",
+    "student_id": "24-02110",
+    "role": "student"
+  },
+  {
+    "username": "rafael",
+    "password": "1234",
+    "name": "Rafael Gomez",
+    "student_id": "24-07410",
+    "role": "student"
+  },
+  {
+    "username": "trisha",
+    "password": "1234",
+    "name": "Trisha Mendoza",
+    "student_id": "23-06615",
+    "role": "student"
+  }
+]
